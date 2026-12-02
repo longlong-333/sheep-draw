@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三羊開泰・吉祥話好運抽籤盒</title>
+  <style>
+    :root {
+      --primary-red: #c62828;
+      --dark-red: #6d0000;
+      --gold: #ffd54f;
+      --dark-gold: #ffb300;
+      --cream: #fffdf7;
+      --text-dark: #2c1810;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #b71c1c, #4a0000);
+      color: var(--cream);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 40px;
+      overflow-x: hidden;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 1.85rem;
+      color: var(--gold);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      color: #ffecb3;
+      opacity: 0.92;
+    }
+
+    .controls-bar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 8px 18px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 213, 79, 0.35);
+    }
+
+    .controls-bar label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .remaining-badge {
+      background: var(--gold);
+      color: var(--dark-red);
+      font-weight: bold;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+    }
+
+    .reset-btn {
+      background: transparent;
+      color: #ffecb3;
+      border: 1px solid #ffecb3;
+      padding: 3px 12px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .reset-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .sheep-stage {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      width: 100%;
+      max-width: 640px;
+      margin-bottom: 24px;
+      margin-top: 10px;
+    }
+
+    .sheep-card {
+      flex: 1;
+      max-width: 200px;
+      background: #fffdf7;
+      color: var(--text-dark);
+      border-radius: 22px;
+      padding: 16px 10px;
+      text-align: center;
+      cursor: pointer;
+      border: 3px solid var(--gold);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s, box-shadow 0.25s;
+      user-select: none;
+      position: relative;
+    }
+
+    .sheep-card:hover {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow: 0 15px 28px rgba(255, 213, 79, 0.45);
+    }
+
+    .sheep-card:active {
+      transform: scale(0.97);
+    }
+
+    .sheep-card.disabled {
+      opacity: 0.55;
+      filter: grayscale(0.6);
+      cursor: not-allowed;
+    }
+
+    .sheep-gold { border-color: #ffb300; background: linear-gradient(180deg, #fffde7, #ffe082); }
+    .sheep-pink { border-color: #f48fb1; background: linear-gradient(180deg, #fff5f8, #f8bbd0); }
+    .sheep-white { border-color: #80deea; background: linear-gradient(180deg, #ffffff, #e0f7fa); }
+
+    .note-bubble {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      background: var(--primary-red);
+      color: var(--gold);
+      border: 2px solid var(--gold);
+      font-weight: 900;
+      font-size: 0.9rem;
+      padding: 3px 12px;
+      border-radius: 16px;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .note-bubble.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .sheep-svg-wrap {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sheep-name {
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: var(--primary-red);
+      margin-bottom: 4px;
+    }
+
+    .sheep-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: bold;
+      padding: 2px 10px;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+
+    .sheep-gold .sheep-tag { background: #ff8f00; }
+    .sheep-pink .sheep-tag { background: #d81b60; }
+    .sheep-white .sheep-tag { background: #00838f; }
+
+    .sheep-count {
+      font-size: 0.82rem;
+      color: #5d4037;
+      font-weight: bold;
+    }
+
+    .bouncing {
+      animation: sheepBounce 0.42s ease-in-out infinite;
+    }
+
+    @keyframes sheepBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      30% { transform: translateY(-13px) rotate(-7deg); }
+      70% { transform: translateY(-9px) rotate(7deg); }
+    }
+
+    .result-wrapper {
+      width: 100%;
+      max-width: 520px;
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .placeholder-box {
+      border: 2px dashed rgba(255, 213, 79, 0.45);
+      border-radius: 20px;
+      padding: 32px 20px;
+      text-align: center;
+      width: 100%;
+      color: #ffecb3;
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    .result-card {
+      display: none;
+      background: var(--cream);
+      color: var(--text-dark);
+      width: 100%;
+      border-radius: 22px;
+      padding: 26px 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      border: 5px solid var(--gold);
+      text-align: center;
+      animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .result-card.king-card {
+      background: linear-gradient(135deg, #fffde7, #ffe082);
+      border: 6px solid #ff8f00;
+      box-shadow: 0 0 45px rgba(255, 215, 0, 0.95);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.75) translateY(15px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .lot-badges {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .lot-number {
+      background: var(--primary-red);
+      color: var(--gold);
+      font-weight: bold;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.88rem;
+    }
+
+    .lot-sheep-badge {
+      background: #4e342e;
+      color: #fff;
+      font-weight: bold;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.88rem;
+    }
+
+    .king-card .lot-number {
+      background: linear-gradient(90deg, #d84315, #ff8f00);
+      color: #fff;
+    }
+
+    .lot-title {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--primary-red);
+      margin: 10px 0 14px;
+      line-height: 1.3;
+      letter-spacing: 2px;
+    }
+
+    .king-card .lot-title {
+      color: #b71c1c;
+    }
+
+    .divider {
+      height: 2px;
+      background: linear-gradient(to right, transparent, var(--dark-gold), transparent);
+      margin: 12px 0;
+    }
+
+    .lot-desc {
+      font-size: 1.08rem;
+      line-height: 1.65;
+      color: #3e2723;
+      background: rgba(255, 213, 79, 0.22);
+      padding: 14px;
+      border-radius: 12px;
+    }
+
+    .history-section {
+      width: 100%;
+      max-width: 520px;
+      margin-top: 24px;
+      background: rgba(0, 0, 0, 0.28);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid rgba(255, 213, 79, 0.25);
+    }
+
+    .history-title {
+      font-size: 0.95rem;
+      color: var(--gold);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .history-list {
+      list-style: none;
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 0.88rem;
+    }
+
+    .history-list li {
+      padding: 6px 8px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .history-list li:last-child { border-bottom: none; }
+    .history-king { color: var(--gold); font-weight: bold; }
+
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    @media (max-width: 480px) {
+      .sheep-stage { gap: 8px; }
+      .sheep-card { padding: 12px 6px; }
+      .sheep-svg-wrap { width: 72px; height: 72px; }
+      .sheep-name { font-size: 0.95rem; }
+      .lot-title { font-size: 1.65rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <header>
+    <h1>🐑 三羊開泰・吉祥抽籤盒 🐑</h1>
+    <p class="subtitle">請點選一隻小羊為你送上專屬祝福（內含隱藏版 101 籤王！）</p>
+  </header>
+
+  <div class="controls-bar">
+    <label>
+      <input type="checkbox" id="soundToggle" checked>
+      🎵 開運音樂
+    </label>
+    <label>
+      <input type="checkbox" id="noRepeatToggle" checked>
+      不重複抽籤
+    </label>
+    <span class="remaining-badge" id="remainingText">總剩餘：101 籤</span>
+    <button class="reset-btn" onclick="resetBox()">全部重新洗籤</button>
+  </div>
+
+  <div class="sheep-stage">
+    <!-- 1. 招財金羊 -->
+    <div class="sheep-card sheep-gold" id="card-gold" onclick="drawFromSheep('gold')">
+      <div class="note-bubble" id="bubble-gold">♪</div>
+      <div class="sheep-svg-wrap" id="svg-gold">
+        <svg viewBox="0 0 120 120" width="96" height="96">
+          <path d="M32 45 C14 34, 16 66, 35 60" fill="none" stroke="#d97706" stroke-width="7" stroke-linecap="round"/>
+          <path d="M88 45 C106 34, 104 66, 85 60" fill="none" stroke="#d97706" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="60" cy="64" r="35" fill="#ffd54f"/>
+          <circle cx="35" cy="54" r="14" fill="#ffe082"/>
+          <circle cx="85" cy="54" r="14" fill="#ffe082"/>
+          <circle cx="44" cy="36" r="15" fill="#ffe082"/>
+          <circle cx="76" cy="36" r="15" fill="#ffe082"/>
+          <circle cx="60" cy="32" r="16" fill="#ffecb3"/>
+          <ellipse cx="60" cy="68" rx="22" ry="19" fill="#ffe0b2"/>
+          <ellipse cx="33" cy="62" rx="9" ry="5" transform="rotate(-20 33 62)" fill="#ffb74d"/>
+          <ellipse cx="87" cy="62" rx="9" ry="5" transform="rotate(20 87 62)" fill="#ffb74d"/>
+          <circle cx="51" cy="64" r="3.2" fill="#3e2723"/>
+          <circle cx="69" cy="64" r="3.2" fill="#3e2723"/>
+          <path d="M56 71 Q60 75 64 71" fill="none" stroke="#3e2723" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="45" cy="70" r="4" fill="#ff8a65" opacity="0.65"/>
+          <circle cx="75" cy="70" r="4" fill="#ff8a65" opacity="0.65"/>
+          <path d="M47 22 L52 11 L60 18 L68 11 L73 22 Z" fill="#ff8f00" stroke="#b26a00" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="sheep-name">招財金羊</div>
+      <div class="sheep-tag">財運・事業</div>
+      <div class="sheep-count" id="count-gold">剩餘 34 籤</div>
+    </div>
+
+    <!-- 2. 好運粉羊 -->
+    <div class="sheep-card sheep-pink" id="card-pink" onclick="drawFromSheep('pink')">
+      <div class="note-bubble" id="bubble-pink">♪</div>
+      <div class="sheep-svg-wrap" id="svg-pink">
+        <svg viewBox="0 0 120 120" width="96" height="96">
+          <path d="M32 45 C14 34, 16 66, 35 60" fill="none" stroke="#ec407a" stroke-width="7" stroke-linecap="round"/>
+          <path d="M88 45 C106 34, 104 66, 85 60" fill="none" stroke="#ec407a" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="60" cy="64" r="35" fill="#f8bbd0"/>
+          <circle cx="35" cy="54" r="14" fill="#fce4ec"/>
+          <circle cx="85" cy="54" r="14" fill="#fce4ec"/>
+          <circle cx="44" cy="36" r="15" fill="#fce4ec"/>
+          <circle cx="76" cy="36" r="15" fill="#fce4ec"/>
+          <circle cx="60" cy="32" r="16" fill="#fff0f5"/>
+          <ellipse cx="60" cy="68" rx="22" ry="19" fill="#ffe0b2"/>
+          <ellipse cx="33" cy="62" rx="9" ry="5" transform="rotate(-20 33 62)" fill="#f48fb1"/>
+          <ellipse cx="87" cy="62" rx="9" ry="5" transform="rotate(20 87 62)" fill="#f48fb1"/>
+          <circle cx="51" cy="64" r="3.2" fill="#3e2723"/>
+          <circle cx="69" cy="64" r="3.2" fill="#3e2723"/>
+          <path d="M56 71 Q60 75 64 71" fill="none" stroke="#3e2723" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="45" cy="70" r="4.5" fill="#ff4081" opacity="0.45"/>
+          <circle cx="75" cy="70" r="4.5" fill="#ff4081" opacity="0.45"/>
+          <path d="M60 19 C55 12, 47 16, 52 23 L60 30 L68 23 C73 16, 65 12, 60 19 Z" fill="#e91e63"/>
+        </svg>
+      </div>
+      <div class="sheep-name">好運粉羊</div>
+      <div class="sheep-tag">好運・感情</div>
+      <div class="sheep-count" id="count-pink">剩餘 34 籤</div>
+    </div>
+
+    <!-- 3. 平安白羊 -->
+    <div class="sheep-card sheep-white" id="card-white" onclick="drawFromSheep('white')">
+      <div class="note-bubble" id="bubble-white">♪</div>
+      <div class="sheep-svg-wrap" id="svg-white">
+        <svg viewBox="0 0 120 120" width="96" height="96">
+          <path d="M32 45 C14 34, 16 66, 35 60" fill="none" stroke="#26c6da" stroke-width="7" stroke-linecap="round"/>
+          <path d="M88 45 C106 34, 104 66, 85 60" fill="none" stroke="#26c6da" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="60" cy="64" r="35" fill="#eceff1"/>
+          <circle cx="35" cy="54" r="14" fill="#ffffff"/>
+          <circle cx="85" cy="54" r="14" fill="#ffffff"/>
+          <circle cx="44" cy="36" r="15" fill="#ffffff"/>
+          <circle cx="76" cy="36" r="15" fill="#ffffff"/>
+          <circle cx="60" cy="32" r="16" fill="#ffffff"/>
+          <ellipse cx="60" cy="68" rx="22" ry="19" fill="#ffe0b2"/>
+          <ellipse cx="33" cy="62" rx="9" ry="5" transform="rotate(-20 33 62)" fill="#b0bec5"/>
+          <ellipse cx="87" cy="62" rx="9" ry="5" transform="rotate(20 87 62)" fill="#b0bec5"/>
+          <circle cx="51" cy="64" r="3.2" fill="#3e2723"/>
+          <circle cx="69" cy="64" r="3.2" fill="#3e2723"/>
+          <path d="M56 71 Q60 75 64 71" fill="none" stroke="#3e2723" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="45" cy="70" r="4" fill="#ffab91" opacity="0.65"/>
+          <circle cx="75" cy="70" r="4" fill="#ffab91" opacity="0.65"/>
+          <circle cx="56" cy="18" r="4.5" fill="#4caf50"/>
+          <circle cx="64" cy="18" r="4.5" fill="#4caf50"/>
+          <circle cx="60" cy="13" r="4.5" fill="#66bb6a"/>
+        </svg>
+      </div>
+      <div class="sheep-name">平安白羊</div>
+      <div class="sheep-tag">健康・生活</div>
+      <div class="sheep-count" id="count-white">剩餘 33 籤</div>
+    </div>
+  </div>
+
+  <div class="result-wrapper">
+    <div class="placeholder-box" id="placeholderBox">
+      <p style="font-size: 1.15rem; font-weight: bold; margin-bottom: 6px;">👆 點選上方任一隻小羊開始抽籤</p>
+      <p style="font-size: 0.9rem; opacity: 0.85;">三隻小羊各自掌管不同好運，開出籤詩還會有歡樂 Bingo 音樂喔！</p>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="lot-badges">
+        <span class="lot-number" id="lotNumber">第 01 籤</span>
+        <span class="lot-sheep-badge" id="lotSheepBadge">🐏 招財金羊送福</span>
+      </div>
+      <div class="lot-title" id="lotTitle">萬事如意</div>
+      <div class="divider"></div>
+      <div class="lot-desc" id="lotDesc">最近想做的事都放膽去試，宇宙正為你開綠燈。</div>
+    </div>
+  </div>
+
+  <div class="history-section">
+    <div class="history-title">
+      <span>📜 抽籤紀錄</span>
+      <span id="drawCount">已抽 0 次</span>
+    </div>
+    <ul class="history-list" id="historyList">
+      <li style="color: rgba(255,255,255,0.5); justify-content: center;">尚未抽籤，快挑一隻小羊吧！</li>
+    </ul>
+  </div>
+
+  <script>
+    const rawLots = [
+      // 招財金羊（34籤）
+      { id: 26, sheep: "gold", title: "財源廣進", desc: "正財與偏財運同步提升，留意身邊的賺錢新靈感。" },
+      { id: 27, sheep: "gold", title: "招財進寶", desc: "今天適合整理錢包或換個新桌面，財氣更集中。" },
+      { id: 28, sheep: "gold", title: "日進斗金", desc: "你的努力正在轉化為實質回報，離目標越來越近。" },
+      { id: 29, sheep: "gold", title: "金玉滿堂", desc: "物質與精神都豐收的一季，值得好好犒賞自己。" },
+      { id: 30, sheep: "gold", title: "年年有餘", desc: "帳戶數字穩定成長，年底結算時會讓你滿意微笑。" },
+      { id: 31, sheep: "gold", title: "財源滾滾", desc: "好運與財氣像雪球一樣越滾越大，準備接招！" },
+      { id: 32, sheep: "gold", title: "五福臨門", desc: "健康、財富、快樂一次到位，堪稱人生贏家。" },
+      { id: 33, sheep: "gold", title: "富貴吉祥", desc: "自帶貴氣的一張籤，今天穿亮色系衣服更招財。" },
+      { id: 34, sheep: "gold", title: "滿載而歸", desc: "不管是購物、學習還是工作，今天都會收穫滿滿。" },
+      { id: 35, sheep: "gold", title: "財運亨通", desc: "過去的投資或付出，即將迎來豐厚的回饋。" },
+      { id: 36, sheep: "gold", title: "八方來財", desc: "各種意想不到的小確幸與優惠券都會自動找上你。" },
+      { id: 37, sheep: "gold", title: "堆金積玉", desc: "養成儲蓄或記帳的小習慣，財富累積速度會翻倍。" },
+      { id: 38, sheep: "gold", title: "盆滿缽滿", desc: "荷包滿滿、心靈也滿滿，是富足感爆棚的一天。" },
+      { id: 39, sheep: "gold", title: "和氣生財", desc: "保持好脾氣與微笑，好人緣會為你帶來好財運。" },
+      { id: 40, sheep: "gold", title: "暴富暴美", desc: "顏值與存款同步飆升，今天照鏡子都會被自己帥/美到。" },
+      { id: 41, sheep: "gold", title: "錢途無量", desc: "你的專業與才華非常值錢，請繼續發光發熱。" },
+      { id: 42, sheep: "gold", title: "荷包滿滿", desc: "最近會有意外之財或省下一筆大開銷的好運。" },
+      { id: 43, sheep: "gold", title: "數錢數到手軟", desc: "請先做好手部伸展操，迎接即將到來的豐收時刻。" },
+      { id: 44, sheep: "gold", title: "黃金萬兩", desc: "你的點子與行動力價值連城，別低估自己的潛力。" },
+      { id: 45, sheep: "gold", title: "富貴榮華", desc: "生活品質大幅提升，適合享受一杯好咖啡或下午茶。" },
+      { id: 46, sheep: "gold", title: "財神眷顧", desc: "財神爺今天特別關注你，記得保持心情愉快。" },
+      { id: 47, sheep: "gold", title: "豐衣足食", desc: "完全不用為生活煩惱，安穩踏實就是最大的幸福。" },
+      { id: 48, sheep: "gold", title: "一本萬利", desc: "小小的付出就能換來大大的回報，精準眼光非你莫屬。" },
+      { id: 49, sheep: "gold", title: "聚財納福", desc: "把家裡或辦公桌稍微整理一下，財氣會更願意留下來。" },
+      { id: 50, sheep: "gold", title: "生財有道", desc: "你總能找到最聰明省力的方法達成目標。" },
+      { id: 51, sheep: "gold", title: "步步高升", desc: "你的表現大家都看在眼裡，升遷或加薪指日可待。" },
+      { id: 52, sheep: "gold", title: "鴻圖大展", desc: "現在正是大展身手的好時機，別害怕舞台太大。" },
+      { id: 53, sheep: "gold", title: "前程似錦", desc: "未來的路一片光明，照著直覺走就對了。" },
+      { id: 54, sheep: "gold", title: "飛黃騰達", desc: "運勢一飛沖天，過去的累積將在近期一次爆發。" },
+      { id: 55, sheep: "gold", title: "生意興隆", desc: "人氣與買氣雙雙爆棚，準備迎接忙碌又充實的日子。" },
+      { id: 56, sheep: "gold", title: "業績長紅", desc: "目標輕鬆達標甚至超標，實力就是你最強的底氣。" },
+      { id: 57, sheep: "gold", title: "鵬程萬里", desc: "適合規劃長遠目標或跨出舒適圈，世界比你想得更寬廣。" },
+      { id: 58, sheep: "gold", title: "蒸蒸日上", desc: "每天都比昨天進步一點點，成功已是囊中物。" },
+      { id: 59, sheep: "gold", title: "平步青雲", desc: "職場或學業上幾乎沒有阻礙，一路順暢過關。" },
+
+      // 好運粉羊（33籤）
+      { id: 1, sheep: "pink", title: "萬事如意", desc: "最近想做的事都放膽去試，宇宙正為你開綠燈。" },
+      { id: 2, sheep: "pink", title: "心想事成", desc: "把願望在心裡默念三遍，好運很快就會來敲門。" },
+      { id: 3, sheep: "pink", title: "大吉大利", desc: "今天適合買張彩券或刮刮樂，手氣正旺！" },
+      { id: 4, sheep: "pink", title: "一帆風順", desc: "原本卡關的事情即將迎刃而解，保持好心情即可。" },
+      { id: 5, sheep: "pink", title: "十全十美", desc: "你目前的狀態好得沒話說，繼續保持這份自信。" },
+      { id: 6, sheep: "pink", title: "好事成雙", desc: "今天會有兩件令人開心的好消息接連發生。" },
+      { id: 7, sheep: "pink", title: "喜從天降", desc: "意想不到的驚喜正在路上，可能是禮物或好消息。" },
+      { id: 8, sheep: "pink", title: "鴻運當頭", desc: "你就是今天的全場焦點，好運氣擋都擋不住。" },
+      { id: 9, sheep: "pink", title: "紫氣東來", desc: "貴人與好運正從四面八方朝你靠近，請微笑迎接。" },
+      { id: 10, sheep: "pink", title: "吉星高照", desc: "無論遇到什麼小插曲，最後都會往最好的方向發展。" },
+      { id: 11, sheep: "pink", title: "逢凶化吉", desc: "所有煩惱都會自動退散，放心大步往前走吧！" },
+      { id: 12, sheep: "pink", title: "事事順心", desc: "今天連等紅綠燈都會一路綠燈，順暢無比。" },
+      { id: 13, sheep: "pink", title: "諸事大吉", desc: "上上籤！今天做任何決定都是最棒的選擇。" },
+      { id: 14, sheep: "pink", title: "稱心如意", desc: "你期待已久的結果，將會比想像中還要圓滿。" },
+      { id: 15, sheep: "pink", title: "否極泰來", desc: "低潮已經過去，接下來全是走上坡的好日子。" },
+      { id: 16, sheep: "pink", title: "扭轉乾坤", desc: "關鍵時刻你將展現超強實力，順利逆轉局勢。" },
+      { id: 17, sheep: "pink", title: "如虎添翼", desc: "你將獲得強大助力，做起事來事半功倍。" },
+      { id: 18, sheep: "pink", title: "旗開得勝", desc: "新計畫或新挑戰一出手就能獲得漂亮成績。" },
+      { id: 86, sheep: "pink", title: "百年好合", desc: "感情穩定甜蜜，兩個人在一起就是最棒的日常。" },
+      { id: 87, sheep: "pink", title: "永結同心", desc: "默契滿分，一個眼神就能懂彼此的心意。" },
+      { id: 88, sheep: "pink", title: "甜甜蜜蜜", desc: "今天的幸福指數爆表，適合來點甜點讓快樂加倍。" },
+      { id: 89, sheep: "pink", title: "桃花朵朵開", desc: "人見人愛的一天！單身者有機會遇到心動對象。" },
+      { id: 90, sheep: "pink", title: "幸福美滿", desc: "生活中的小細節都充滿愛，知足常樂最幸福。" },
+      { id: 91, sheep: "pink", title: "恩愛如初", desc: "不管在一起多久，依然保有當初心動的感覺。" },
+      { id: 92, sheep: "pink", title: "佳偶天成", desc: "天生一對的絕佳組合，互相扶持一起變更好。" },
+      { id: 93, sheep: "pink", title: "遇見良緣", desc: "對的人或對的合作夥伴，正在不遠處等著與你相遇。" },
+      { id: 94, sheep: "pink", title: "有人疼愛", desc: "你值得被這世界溫柔對待，今天也請好好愛自己。" },
+      { id: 95, sheep: "pink", title: "每天都有小確幸", desc: "排隊不用等、飲料多送一顆珍珠，好運藏在細節裡。" },
+      { id: 96, sheep: "pink", title: "吃不胖又有錢", desc: "人類終極夢想達成籤！今天吃美食完全零罪惡感。" },
+      { id: 97, sheep: "pink", title: "水逆退散好運來", desc: "所有誤會與不順通通退散，好運正式回歸！" },
+      { id: 98, sheep: "pink", title: "願你眼裡有光心中有愛", desc: "保持善良與熱情，你會吸引同樣美好的人。" },
+      { id: 99, sheep: "pink", title: "所有的美好都如期而至", desc: "別著急，屬於你的好消息正在準時抵達的路上。" },
+      { id: 100, sheep: "pink", title: "今日宜快樂萬事皆可期", desc: "今天的唯一任務就是「開心」，保持好心情，所有好事都會自動靠近你。" },
+
+      // 平安白羊（33籤）
+      { id: 19, sheep: "white", title: "順風順水", desc: "接下來的日子平穩又順遂，適合規劃小旅行。" },
+      { id: 20, sheep: "white", title: "好運連連", desc: "好運就像連鎖反應，一件接著一件發生在你身上。" },
+      { id: 21, sheep: "white", title: "喜氣洋洋", desc: "你的笑容就是最好的開運符，多笑運氣會更好。" },
+      { id: 22, sheep: "white", title: "福星高照", desc: "福氣滿滿的一天，把快樂分享給身邊的人吧！" },
+      { id: 23, sheep: "white", title: "圓圓滿滿", desc: "人際與生活和諧融洽，吃頓美食慶祝一下。" },
+      { id: 24, sheep: "white", title: "錦上添花", desc: "原本已經很棒的事情，還會再迎來額外的好消息。" },
+      { id: 25, sheep: "white", title: "欣欣向榮", desc: "你的生活與計畫正充滿活力地蓬勃發展中。" },
+      { id: 60, sheep: "white", title: "功成名就", desc: "你的堅持即將開花結果，準備接受大家的掌聲吧！" },
+      { id: 61, sheep: "white", title: "魚躍龍門", desc: "關鍵的轉折點來了，勇敢一躍就能看見全新風景。" },
+      { id: 62, sheep: "white", title: "獨占鰲頭", desc: "在眾多競爭者中脫穎而出，第一名非你莫屬。" },
+      { id: 63, sheep: "white", title: "金榜題名", desc: "考試、面試或提案通通順利過關，下筆如有神。" },
+      { id: 64, sheep: "white", title: "學業進步", desc: "腦袋特別靈光的一天，看過的重點全都能記住。" },
+      { id: 65, sheep: "white", title: "才高八斗", desc: "創意與靈感源源不絕，快把腦海中的好點子記下來。" },
+      { id: 66, sheep: "white", title: "妙筆生花", desc: "今天寫報告、回訊息或創作都會特別順暢有魅力。" },
+      { id: 67, sheep: "white", title: "貴人相助", desc: "遇到難題別硬扛，開口求助就會遇到神隊友幫忙。" },
+      { id: 68, sheep: "white", title: "左右逢源", desc: "人脈大開，無論走到哪裡都能遇到合拍的好夥伴。" },
+      { id: 69, sheep: "white", title: "出類拔萃", desc: "你的獨特之處正是你最大的優勢，繼續做自己。" },
+      { id: 70, sheep: "white", title: "勢如破竹", desc: "效率滿分！原本以為很難的任務今天能火速完成。" },
+      { id: 71, sheep: "white", title: "歲歲平安", desc: "平平安安就是最大的福氣，今天也要好好照顧自己。" },
+      { id: 72, sheep: "white", title: "闔家平安", desc: "家人健康快樂，抽空傳個訊息或打通電話問候他們吧！" },
+      { id: 73, sheep: "white", title: "身體健康", desc: "身體是革命的本錢，今天記得多喝水、早點睡覺。" },
+      { id: 74, sheep: "white", title: "平安喜樂", desc: "心情平靜、生活快樂，沒有什麼煩惱能影響你。" },
+      { id: 75, sheep: "white", title: "心寬體健", desc: "放寬心、不計較，整個人看起來會更年輕有活力。" },
+      { id: 76, sheep: "white", title: "笑口常開", desc: "研究顯示大笑能增強免疫力，今天至少大笑三次吧！" },
+      { id: 77, sheep: "white", title: "龍馬精神", desc: "精力充沛的一天，連熬夜的疲憊感都一掃而空。" },
+      { id: 78, sheep: "white", title: "神采奕奕", desc: "今天氣色特別好，不用修圖就能拍出滿分美照。" },
+      { id: 79, sheep: "white", title: "青春永駐", desc: "心態年輕就永遠不會老，保持好奇心去探索世界吧！" },
+      { id: 80, sheep: "white", title: "朝氣蓬勃", desc: "充滿正能量的你，走到哪裡都能帶給別人溫暖。" },
+      { id: 81, sheep: "white", title: "吃好睡飽", desc: "天大地大吃飯睡覺最大，今晚請給自己一個高品質睡眠。" },
+      { id: 82, sheep: "white", title: "無憂無慮", desc: "把明天的煩惱留給明天，今天只管專心享受當下。" },
+      { id: 83, sheep: "white", title: "四季平安", desc: "春夏秋冬都有好運相伴，一年四季都順遂安康。" },
+      { id: 84, sheep: "white", title: "出入平安", desc: "無論通勤或遠行都一路順暢，安全感滿滿。" },
+      { id: 85, sheep: "white", title: "精神百倍", desc: "能量條已補滿 100%，今天做什麼都特別有幹勁！" }
+    ];
+
+    const kingLotTemplate = {
+      id: 101,
+      title: "福氣爆棚萬事勝意",
+      desc: "恭喜抽中百中選一的超級籤王！所有好運、財運與貴人運一次集滿，今年一定順風順水、所求皆得！（小任務：快跟身邊的人擊掌或分享喜悅，把好運放大兩倍！）",
+      isKing: true
+    };
+
+    const sheepMeta = {
+      gold: { label: "🐏 招財金羊送福", notes: [523.25, 659.25, 783.99] },
+      pink: { label: "🐑 好運粉羊送福", notes: [587.33, 739.99, 880.00] },
+      white: { label: "🦙 平安白羊送福", notes: [659.25, 830.61, 987.77] }
+    };
+
+    let pools = { gold: [], pink: [], white: [] };
+    let fullPools = { gold: [], pink: [], white: [] };
+    let history = [];
+    let isDrawing = false;
+
+    const soundToggle = document.getElementById("soundToggle");
+    const noRepeatToggle = document.getElementById("noRepeatToggle");
+    const remainingText = document.getElementById("remainingText");
+    const placeholderBox = document.getElementById("placeholderBox");
+    const resultCard = document.getElementById("resultCard");
+    const historyList = document.getElementById("historyList");
+    const drawCount = document.getElementById("drawCount");
+
+    // Web Audio API 開運音樂合成器（含 Bingo 中獎音效）
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playChimeNote(freq, delaySec = 0, durationSec = 0.45, volume = 0.25, type = "sine") {
+      if (!soundToggle.checked) return;
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime + delaySec;
+
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        overtone.type = "sine";
+        overtone.frequency.setValueAtTime(freq * 2, now);
+
+        const overtoneGain = ctx.createGain();
+        overtoneGain.gain.setValueAtTime(0.15, now);
+
+        gainNode.gain.setValueAtTime(0.001, now);
+        gainNode.gain.linearRampToValueAtTime(volume, now + 0.02);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+        osc.connect(gainNode);
+        overtone.connect(overtoneGain);
+        overtoneGain.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + durationSec + 0.05);
+        overtone.stop(now + durationSec + 0.05);
+      } catch (e) {}
+    }
+
+    // 經典歡樂「B-I-N-G-O！」中獎旋律
+    function playBingoJingle(isKing = false) {
+      if (!soundToggle.checked) return;
+      // 輕快上揚的 Bingo 五音節旋律：Sol - Do - Mi - Sol - Do(高) + 閃亮和弦
+      // 節奏感：Bin - go !  Bin - go !  BINGO~~!
+      const bingoSequence = [
+        { freq: 523.25, delay: 0.00, dur: 0.16, vol: 0.24 }, // C5 (Bin-)
+        { freq: 659.25, delay: 0.13, dur: 0.16, vol: 0.24 }, // E5 (-go!)
+        { freq: 783.99, delay: 0.28, dur: 0.16, vol: 0.26 }, // G5 (Bin-)
+        { freq: 1046.50, delay: 0.41, dur: 0.55, vol: 0.32 } // C6 (-GO~~!)
+      ];
+
+      bingoSequence.forEach(n => {
+        playChimeNote(n.freq, n.delay, n.dur, n.vol, "triangle");
+      });
+
+      // 最後一拍加上明亮的伴奏和弦與閃亮高音
+      playChimeNote(523.25, 0.41, 0.55, 0.16, "sine");
+      playChimeNote(659.25, 0.41, 0.55, 0.16, "sine");
+      playChimeNote(1318.51, 0.52, 0.45, 0.15, "sine"); // E6 閃亮尾音
+
+      // 若抽中 101 超級籤王，加碼一段華麗加長版勝利號角
+      if (isKing) {
+        const extraFanfare = [
+          { freq: 783.99, delay: 0.72, dur: 0.15, vol: 0.25 },
+          { freq: 1046.50, delay: 0.86, dur: 0.15, vol: 0.26 },
+          { freq: 1318.51, delay: 1.00, dur: 0.18, vol: 0.28 },
+          { freq: 1567.98, delay: 1.16, dur: 0.75, vol: 0.32 }
+        ];
+        extraFanfare.forEach(n => playChimeNote(n.freq, n.delay, n.dur, n.vol, "triangle"));
+      }
+    }
+
+    function initPools() {
+      fullPools = { gold: [], pink: [], white: [] };
+      rawLots.forEach(item => {
+        fullPools[item.sheep].push({ ...item });
+      });
+
+      const sheepKeys = ["gold", "pink", "white"];
+      const randomSheep = sheepKeys[Math.floor(Math.random() * sheepKeys.length)];
+      fullPools[randomSheep].push({ ...kingLotTemplate, sheep: randomSheep });
+
+      pools = {
+        gold: [...fullPools.gold],
+        pink: [...fullPools.pink],
+        white: [...fullPools.white]
+      };
+      updateUI();
+    }
+
+    function updateUI() {
+      const noRepeat = noRepeatToggle.checked;
+      const gCount = noRepeat ? pools.gold.length : fullPools.gold.length;
+      const pCount = noRepeat ? pools.pink.length : fullPools.pink.length;
+      const wCount = noRepeat ? pools.white.length : fullPools.white.length;
+      const total = gCount + pCount + wCount;
+
+      document.getElementById("count-gold").textContent = noRepeat ? `剩餘 ${gCount} 籤` : `共 ${gCount} 籤`;
+      document.getElementById("count-pink").textContent = noRepeat ? `剩餘 ${pCount} 籤` : `共 ${pCount} 籤`;
+      document.getElementById("count-white").textContent = noRepeat ? `剩餘 ${wCount} 籤` : `共 ${wCount} 籤`;
+
+      remainingText.textContent = noRepeat ? `總剩餘：${total} 籤` : `無限抽模式（101 籤）`;
+
+      document.getElementById("card-gold").classList.toggle("disabled", noRepeat && gCount === 0);
+      document.getElementById("card-pink").classList.toggle("disabled", noRepeat && pCount === 0);
+      document.getElementById("card-white").classList.toggle("disabled", noRepeat && wCount === 0);
+    }
+
+    noRepeatToggle.addEventListener("change", updateUI);
+
+    function drawFromSheep(sheepKey) {
+      if (isDrawing) return;
+
+      const noRepeat = noRepeatToggle.checked;
+      const currentPool = noRepeat ? pools[sheepKey] : fullPools[sheepKey];
+
+      if (noRepeat && currentPool.length === 0) {
+        alert("這隻小羊的籤已經被抽完囉！請點選其他小羊，或按「全部重新洗籤」。");
+        return;
+      }
+
+      isDrawing = true;
+      const svgEl = document.getElementById(`svg-${sheepKey}`);
+      const bubbleEl = document.getElementById(`bubble-${sheepKey}`);
+      const notes = sheepMeta[sheepKey].notes;
+
+      svgEl.classList.add("bouncing");
+
+      // 前奏三音階音符跳動（搭配氣泡 ♪ → ♫ → ♬）
+      bubbleEl.textContent = "♪";
+      bubbleEl.classList.add("show");
+      playChimeNote(notes[0], 0, 0.35, 0.22);
+
+      setTimeout(() => {
+        bubbleEl.textContent = "♫";
+        playChimeNote(notes[1], 0, 0.35, 0.22);
+      }, 260);
+
+      setTimeout(() => {
+        bubbleEl.textContent = "♬ BINGO!";
+        playChimeNote(notes[2], 0, 0.35, 0.22);
+      }, 520);
+
+      // 開出籤詩並播放 Bingo 中獎音樂
+      setTimeout(() => {
+        svgEl.classList.remove("bouncing");
+        bubbleEl.classList.remove("show");
+
+        let chosenLot;
+        const randIdx = Math.floor(Math.random() * currentPool.length);
+        if (noRepeat) {
+          chosenLot = currentPool.splice(randIdx, 1)[0];
+        } else {
+          chosenLot = currentPool[randIdx];
+        }
+
+        updateUI();
+        showResult(chosenLot, sheepKey);
+        isDrawing = false;
+      }, 820);
+    }
+
+    function showResult(lot, sheepKey) {
+      placeholderBox.style.display = "none";
+      resultCard.style.display = "none";
+      void resultCard.offsetWidth;
+
+      const numStr = lot.isKing
+        ? "👑 第 101 籤【超級籤王】👑"
+        : `第 ${String(lot.id).padStart(2, "0")} 籤`;
+
+      document.getElementById("lotNumber").textContent = numStr;
+      document.getElementById("lotSheepBadge").textContent = sheepMeta[sheepKey].label;
+      document.getElementById("lotTitle").textContent = lot.title;
+      document.getElementById("lotDesc").textContent = lot.desc;
+
+      // 不管抽到哪一首籤，開籤瞬間都播放歡樂 Bingo 音樂！
+      playBingoJingle(Boolean(lot.isKing));
+
+      if (lot.isKing) {
+        resultCard.classList.add("king-card");
+        launchConfetti(180);
+      } else {
+        resultCard.classList.remove("king-card");
+        launchConfetti(45);
+      }
+
+      resultCard.style.display = "block";
+
+      history.unshift({ ...lot, sheepLabel: sheepMeta[sheepKey].label });
+      renderHistory();
+    }
+
+    function renderHistory() {
+      drawCount.textContent = `已抽 ${history.length} 次`;
+      historyList.innerHTML = history.map(item => {
+        const num = item.isKing ? "👑 101籤王" : `#${String(item.id).padStart(2, "0")}`;
+        const cls = item.isKing ? "history-king" : "";
+        return `<li class="${cls}">
+          <span>${num} <strong>${item.title}</strong></span>
+          <span style="opacity:0.8;">${item.sheepLabel}</span>
+        </li>`;
+      }).join("");
+    }
+
+    function resetBox() {
+      history = [];
+      initPools();
+      drawCount.textContent = "已抽 0 次";
+      historyList.innerHTML = `<li style="color: rgba(255,255,255,0.5); justify-content: center;">已重新洗籤（籤王已重新隱藏！），快挑一隻小羊吧！</li>`;
+      resultCard.style.display = "none";
+      placeholderBox.style.display = "block";
+    }
+
+    const canvas = document.getElementById("confetti-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti(count) {
+      const colors = ["#ffd54f", "#ff8f00", "#ff4081", "#ffffff", "#4dd0e1"];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: canvas.width / 2,
+          y: canvas.height / 2 - 40,
+          vx: (Math.random() - 0.5) * 16,
+          vy: (Math.random() - 0.7) * 16,
+          size: Math.random() * 8 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          gravity: 0.35
+        });
+      }
+      if (particles.length <= count) requestAnimationFrame(updateConfetti);
+    }
+
+    function updateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p, index) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.alpha -= 0.015;
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+        if (p.alpha <= 0) particles.splice(index, 1);
+      });
+      if (particles.length > 0) {
+        requestAnimationFrame(updateConfetti);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    initPools();
+  </script>
+</body>
+</html>
